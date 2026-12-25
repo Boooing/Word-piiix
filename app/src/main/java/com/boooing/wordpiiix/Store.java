@@ -19,13 +19,9 @@ final class Store {
         int gain = (old == 0 ? 10 : 0) + 5 * Math.max(0, stars - old);
         p.edit().putInt("stars" + level, Math.max(old, stars))
                 .putInt("unlocked", Math.max(unlocked(), level + 1))
-                .putInt("coins", coins() + gain).remove("partial" + level).apply();
+                .putInt("coins", coins() + gain).apply();
         return gain;
     }
-
-    /** Grille en cours : "mots résolus en bits;erreurs;aides". */
-    String partial(int level) { return p.getString("partial" + level, null); }
-    void savePartial(int level, String s) { p.edit().putString("partial" + level, s).apply(); }
 
     boolean claimDaily(long day) {
         if (p.getLong("daily", -1) >= day) return false;

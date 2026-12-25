@@ -2,7 +2,7 @@
 import json, os, random, re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 COUNT = 320
-W, H = 9, 10
+W, H = 9, 11
 
 def load():
     """[(image, mot, rare)] ; words_rares.txt n'apparait qu'a partir du niveau 15."""
@@ -19,12 +19,10 @@ def load():
 def spec(n):
     """(mots minimum, mots vises, longueur max, boss) du niveau n (1..COUNT)."""
     boss = n % 10 == 0
-    if n <= 3: return 3, 3, 5, False
-    if n <= 10: return 4, 4, 6, boss
-    if n <= 30: return 5, 5, 7, boss
-    if n <= 100: return 5, 6, 8, boss
-    if n <= 200: return 6, 7, 9, boss
-    return 6, 8, 9, boss
+    if n <= 10: return 8, 9, 6, boss
+    if n <= 40: return 9, 10, 7, boss
+    if n <= 120: return 8, 11, 8, boss
+    return 8, 12, 9, boss
 
 def fits(letters, clues, word, x, y, d):
     dx, dy = (1, 0) if d == 0 else (0, 1)
@@ -95,15 +93,15 @@ def main():
         low, goal, longest, boss = spec(n)
         cand = [w for w in words if len(w[1]) <= longest and (n >= 15 or not w[2])]
         best = None
-        for attempt in range(400):
+        for attempt in range(300):
             # favorise les mots les moins utilises et les moins recents ; rares surtout en fin de jeu
             def rank(w):
-                return used.get(w[1], 0) - min(n - last.get(w[1], -40), 40) / 10 + rng.random() * 2 + (0.8 - n / 200 if w[2] else 0)
-            pool = sorted(cand, key=rank)[:50]
+                return 0.6 * used.get(w[1], 0) - min(n - last.get(w[1], -40), 40) / 10 + rng.random() * 2 + (0.8 - n / 200 if w[2] else 0) + 0.6 * abs(len(w[1]) - 4)
+            pool = sorted(cand, key=rank)[:110]
             rng.shuffle(pool)
             placed = build(rng, pool, goal)
             if best is None or len(placed) > len(best): best = placed
-            if len(best) >= goal or (attempt >= 12 and len(best) >= low): break
+            if len(best) >= goal or (attempt >= 15 and len(best) >= low): break
         assert len(best) >= low, 'niveau %d impossible' % n
         w, h = crop(best)
         for p in best:

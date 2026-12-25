@@ -45,7 +45,7 @@ public class MainActivity extends Activity {
     @Override protected void onResume() { super.onResume(); visible = true; if (game != null && dialog == null) game.resume(); }
     @Override protected void onPause() { super.onPause(); visible = false; if (game != null) game.pause(); }
     @Override protected void onDestroy() { if (dialog != null) dialog.dismiss(); super.onDestroy(); }
-    @Override public void onBackPressed() { if (game != null) home(); else super.onBackPressed(); }
+    @Override public void onBackPressed() { if (game != null) leave(); else super.onBackPressed(); }
 
     private int current;
 
@@ -77,7 +77,7 @@ public class MainActivity extends Activity {
         if (back) {
             TextView b = label("‹", 34, 0xFFFFFFFF, false);
             b.setContentDescription("Retour aux niveaux");
-            b.setOnClickListener(v -> home());
+            b.setOnClickListener(v -> leave());
             bar.addView(b, dp(48), dp(56));
         }
         TextView t = label(title, 21, 0xFFFFFFFF, true);
@@ -134,37 +134,43 @@ public class MainActivity extends Activity {
         game = me[0] = new GameView(this, level, store, new GameView.Listener() {
             @Override public void onCoins() { coins.setText(store.coins() + " pièces"); }
             @Override public void onNotEnoughCoins() { toast("Pas assez de pièces : termine des niveaux pour en gagner"); }
-            @Override public void onEnd(boolean won, int stars, int mine, int theirs) {
-                if (game == me[0] && !isFinishing()) showEnd(level, won, stars, mine, theirs);
+            @Override public void onEnd(int stars, int mine, int theirs) {
+                if (game == me[0] && !isFinishing()) showEnd(level, stars, mine, theirs);
             }
         });
         root.addView(game, new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(root);
-        if (level.boss) {
-            game.setVisibility(View.INVISIBLE);
-            dialog = new AlertDialog.Builder(this).setTitle("Niveau boss")
-                    .setMessage("Le boss prend un mot chaque fois que sa barre se remplit. Trouve au moins autant de mots que lui.")
-                    .setPositiveButton("Commencer", (d, w) -> {
-                        dialog = null;
-                        if (game == me[0]) { game.setVisibility(View.VISIBLE); if (visible) game.resume(); }
-                    }).setCancelable(false).show();
-        } else if (number == 1 && store.stars(1) == 0) {
-            toast("Devine l'image, puis touche les lettres dans l'ordre");
-        }
+        if (number == 1 && store.stars(1) == 0) {
+            dialog = new AlertDialog.Builder(this).setTitle("Comment jouer")
+                    .setMessage("Chaque image est l'indice d'un mot. Touche une image pour l'agrandir.\n\n"
+                            + "Tu as 5 lettres et 20 secondes : pose-les où tu veux dans la grille, puis valide. Ensuite, c'est à l'IA.\n\n"
+                            + "Lettre juste : 1 point\nMot terminé : 1 point par lettre du mot\n5 lettres justes : 5 points de plus")
+                    .setPositiveButton("Jouer", (d, w) -> { dialog = null; if (game == me[0] && visible) game.resume(); })
+                    .setCancelable(false).show();
+        } else if (visible) game.resume();
     }
 
-    private void showEnd(Level level, boolean won, int stars, int mine, int theirs) {
-        String score = level.boss ? "Toi " + mine + ", boss " + theirs + "\n" : "";
+    private void leave() {
+        game.pause();
+        dialog = new AlertDialog.Builder(this).setTitle("Quitter la partie ?")
+                .setMessage("Ce duel sera perdu.")
+                .setPositiveButton("Quitter", (d, w) -> home())
+                .setNegativeButton("Continuer", (d, w) -> { dialog = null; if (game != null && visible) game.resume(); })
+                .setCancelable(false).show();
+    }
+
+    private void showEnd(Level level, int stars, int mine, int theirs) {
+        String score = "Toi " + mine + ", " + (level.boss ? "boss " : "IA ") + theirs;
         AlertDialog.Builder b = new AlertDialog.Builder(this).setCancelable(false);
-        if (won) {
+        if (stars > 0) {
             int gain = store.complete(level.number, stars);
             coins.setText(store.coins() + " pièces");
             boolean last = level.number == levels.size();
-            b.setTitle(last ? "Tu as terminé les " + levels.size() + " niveaux !" : level.boss ? "Boss battu !" : "Grille terminée !")
-                    .setMessage(score + stars(stars) + (gain > 0 ? "\n+" + gain + " pièces" : ""))
+            b.setTitle(last ? "Tu as terminé les " + levels.size() + " niveaux !" : mine == theirs ? "Égalité, tu passes !" : level.boss ? "Boss battu !" : "Gagné !")
+                    .setMessage(score + "\n" + stars(stars) + (gain > 0 ? "\n+" + gain + " pièces" : ""))
                     .setPositiveButton(last ? "Voir les niveaux" : "Niveau suivant", (d, w) -> { if (last) home(); else play(level.number + 1); });
         } else {
-            b.setTitle("Le boss a gagné").setMessage(score + "Il te faut au moins autant de mots que lui.")
+            b.setTitle(level.boss ? "Le boss a gagné" : "L'IA a gagné").setMessage(score)
                     .setPositiveButton("Réessayer", (d, w) -> play(level.number));
         }
         dialog = b.setNegativeButton("Accueil", (d, w) -> home()).show();
