@@ -3,8 +3,8 @@
 Duel de mots croisés en images, en français, au tour par tour contre une IA.
 
 - Chacun a 5 lettres et 20 secondes par tour, à poser n'importe où dans la grille
-- 1 point par lettre juste, 1 point par lettre d'un mot terminé, 5 points de plus pour 5 lettres justes
-- 320 niveaux en 16 chapitres, IA de plus en plus forte, boss tous les 10 niveaux
+- 1 point par lettre juste, 1 point perdu par lettre mal placée, 1 point par lettre d'un mot terminé, 5 points de plus pour 5 lettres justes
+- 320 niveaux en 16 chapitres, IA de plus en plus forte (au moins 2 ou 3 lettres par tour), boss tous les 10 niveaux
 - Mots du quotidien, puis mots rares à partir du niveau 15
 - Hors ligne, sans publicité ni permission ; Android 9 ou plus récent
 

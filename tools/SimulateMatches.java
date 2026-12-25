@@ -12,6 +12,7 @@ public class SimulateMatches {
         Pattern word = Pattern.compile("\"w\":\"([A-Z]+)\",\"x\":(\\d+),\"y\":(\\d+),\"d\":(\\d)");
         int level = 0, games = 0, minTurns = 999, maxTurns = 0;
         int[][] wins = new int[4][3];
+        int[] aiTurns = new int[4], aiLetters = new int[4];
         for (String line : Files.readAllLines(Paths.get(a[0]))) {
             if (!line.startsWith("{")) continue;
             level++;
@@ -37,16 +38,20 @@ public class SimulateMatches {
                     for (int who = 1; who <= 2; who++) {
                         for (char c : k.hand(who)) check(k.find(c, new ArrayList<>(), false) != null, "lettre injouable");
                         List<Match.Move> moves;
+                        int wrong = 0, old = k.score(who);
                         if (who == 2) moves = k.think(Match.skill(level, level % 10 == 0));
                         else {
                             moves = new ArrayList<>();
                             for (char c : k.hand(1)) if (rnd.nextDouble() < me) { Match.Move v = k.find(c, moves, true); if (v != null) moves.add(v); }
-                            moves.add(new Match.Move(0, 0, '#')); // coup faux : doit etre refuse
+                            wrong = rnd.nextDouble() < .4 ? 1 : 0;
+                            if (wrong == 1) moves.add(new Match.Move(0, 0, '#')); // coup faux : refuse et penalise
                         }
                         int before = k.left(), hand = k.hand(who).size();
                         Match.Result r = k.play(who, moves);
                         check(k.left() == before - r.placed, "lettres perdues");
-                        check(who == 1 ? r.refused == 1 : r.refused == 0 && (hand == 0 || r.placed > 0), "coup mal juge");
+                        check(r.refused == wrong && (who == 1 || r.placed >= Math.min(2, hand)), "coup mal juge");
+                        check(k.score(who) == Math.max(0, old + r.points) && (wrong == 0 || r.placed > 0 || r.points == -1), "penalite");
+                        if (who == 2 && hand == 5) { aiTurns[Math.min(3, (level - 1) / 80)]++; aiLetters[Math.min(3, (level - 1) / 80)] += r.placed; }
                         int empty = 0;
                         for (int x = 0; x < 9; x++) for (int y = 0; y < 11; y++) if (k.open(x, y)) empty++;
                         check(empty == k.left(), "sac incoherent");
@@ -58,6 +63,6 @@ public class SimulateMatches {
             }
         }
         System.out.println("OK " + level + " niveaux, " + games + " parties, " + minTurns + " a " + maxTurns + " tours chacun");
-        for (int i = 0; i < 4; i++) System.out.printf("niveaux %d-%d : joueur moyen gagne %d%%%n", i * 80 + 1, i * 80 + 80, 100 * wins[i][0] / (wins[i][0] + wins[i][1]));
+        for (int i = 0; i < 4; i++) System.out.printf("niveaux %d-%d : joueur moyen gagne %2$d%%, IA %3$.1f lettres par tour%n".replace("%d-%d", (i * 80 + 1) + "-" + (i * 80 + 80)).replace("%2$d", "%d").replace("%3$", "%"), 100 * wins[i][0] / (wins[i][0] + wins[i][1]), aiLetters[i] / (double) aiTurns[i]);
     }
 }

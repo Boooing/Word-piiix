@@ -144,7 +144,7 @@ public class MainActivity extends Activity {
             dialog = new AlertDialog.Builder(this).setTitle("Comment jouer")
                     .setMessage("Chaque image est l'indice d'un mot. Touche une image pour l'agrandir.\n\n"
                             + "Tu as 5 lettres et 20 secondes : pose-les où tu veux dans la grille, puis valide. Ensuite, c'est à l'IA.\n\n"
-                            + "Lettre juste : 1 point\nMot terminé : 1 point par lettre du mot\n5 lettres justes : 5 points de plus")
+                            + "Lettre juste : 1 point\nLettre mal placée : 1 point perdu\nMot terminé : 1 point par lettre du mot\n5 lettres justes : 5 points de plus")
                     .setPositiveButton("Jouer", (d, w) -> { dialog = null; if (game == me[0] && visible) game.resume(); })
                     .setCancelable(false).show();
         } else if (visible) game.resume();

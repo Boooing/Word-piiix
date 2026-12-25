@@ -58,7 +58,8 @@ final class Match {
         return n;
     }
 
-    /** 1 point par lettre juste, + la longueur de chaque mot terminé, + 5 pour cinq lettres justes. */
+    /** 1 point par lettre juste, + la longueur de chaque mot terminé, + 5 pour cinq lettres justes,
+     *  - 1 par lettre mal placée (le score ne descend pas sous zéro). */
     Result play(int who, List<Move> moves) {
         Result r = new Result();
         boolean[] was = new boolean[words.length];
@@ -74,22 +75,21 @@ final class Match {
             if (!was[i] && missing(i) == 0) { r.words++; r.points += words[i].length; }
         r.fullHand = r.placed == HAND;
         if (r.fullHand) r.points += 5;
-        score[who] += r.points;
+        r.points -= r.refused;
+        score[who] = Math.max(0, score[who] + r.points);
         draw(who, HAND - hands.get(who).size());
         return r;
     }
 
-    /** Coups de l'IA : elle connaît chaque lettre avec la probabilité skill et en pose au moins une. */
+    /** Coups de l'IA : toujours justes, au moins 2 ou 3 lettres par tour, davantage selon skill. */
     List<Move> think(double skill) {
         List<Character> hand = new ArrayList<>(hands.get(AI));
         Collections.shuffle(hand, random);
+        int known = 0;
+        for (int i = 0; i < hand.size(); i++) if (random.nextDouble() < skill) known++;
+        int count = Math.min(hand.size(), Math.max(2 + random.nextInt(2), known));
         List<Move> moves = new ArrayList<>();
-        for (char c : hand) {
-            if (random.nextDouble() > skill && !(moves.isEmpty() && c == hand.get(hand.size() - 1))) continue;
-            Move m = find(c, moves, random.nextDouble() < skill);
-            if (m != null) moves.add(m);
-        }
-        if (moves.isEmpty() && !hand.isEmpty()) moves.add(find(hand.get(0), moves, false));
+        for (char c : hand.subList(0, count)) moves.add(find(c, moves, random.nextDouble() < skill));
         return moves;
     }
 

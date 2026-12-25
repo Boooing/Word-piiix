@@ -126,11 +126,11 @@ final class GameView extends View {
         Match.Result res = match.play(Match.ME, moves);
         if (moves.isEmpty()) say(elapsed >= TURN ? "Temps écoulé" : "Tour passé", INK);
         else {
-            String s = "+" + res.points;
+            String s = (res.points >= 0 ? "+" : "") + res.points;
             if (res.fullHand) s += ", 5 sur 5 !";
             else if (res.words > 0) s += res.words > 1 ? ", " + res.words + " mots terminés !" : ", mot terminé !";
             if (res.refused > 0) s += ", " + res.refused + (res.refused > 1 ? " lettres fausses" : " lettre fausse");
-            say(s, res.placed > 0 ? GREEN : CORAL);
+            say(s, res.points > 0 ? GREEN : CORAL);
             performHapticFeedback(res.refused > 0 ? HapticFeedbackConstants.LONG_PRESS : HapticFeedbackConstants.VIRTUAL_KEY);
         }
         startTurn(false);
